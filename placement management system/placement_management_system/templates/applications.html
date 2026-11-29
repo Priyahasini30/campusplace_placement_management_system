@@ -1,0 +1,241 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Applications &amp; Interviews | Placement Management System{% endblock %}
+{% block page_heading %}
+  {% if view_role == 'student' %}My Applications &amp; Interview Tracker
+  {% elif view_role == 'officer' %}Applications, Interviews &amp; Final Results
+  {% elif view_role == 'company' %}{{ company.company_name }} — Candidate Screening
+  {% else %}All Applications (System Oversight){% endif %}
+{% endblock %}
+{% block page_subheading %}
+  {% if view_role == 'student' %}Track your application statuses, scheduled interview slots, and meeting links
+  {% elif view_role == 'officer' %}Filter candidates, schedule interviews, and publish final placement selections
+  {% elif view_role == 'company' %}Review student resumes, shortlist applicants, schedule interviews, and select hires
+  {% else %}Institution-wide overview of all student recruitment applications{% endif %}
+{% endblock %}
+
+{% block dashboard_content %}
+<!-- Filter & Search Bar -->
+<div class="pms-card p-3 mb-4 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {% if view_role in ('officer', 'company', 'admin') %}
+      <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+        <select name="status" class="form-select form-select-sm" style="width: 175px;" onchange="this.form.submit()">
+          <option value="">All Statuses</option>
+          {% for st in application_statuses %}
+            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+
+        {% if view_role == 'officer' %}
+          <select name="company_id" class="form-select form-select-sm" style="width: 185px;" onchange="this.form.submit()">
+            <option value="">All Companies</option>
+            {% for c in companies %}
+              <option value="{{ c.id }}" {% if company_filter == c.id %}selected{% endif %}>{{ c.company_name }}</option>
+            {% endfor %}
+          </select>
+        {% elif view_role == 'company' %}
+          <select name="job_id" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()">
+            <option value="">All Company Jobs</option>
+            {% for j in company_jobs %}
+              <option value="{{ j.id }}" {% if job_filter == j.id %}selected{% endif %}>{{ j.title }}</option>
+            {% endfor %}
+          </select>
+        {% endif %}
+
+        {% if status_filter or company_filter or job_filter %}
+          <a href="{{ request.path }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        {% endif %}
+      </form>
+    {% else %}
+      <span class="small fw-semibold text-navy">Total Applications: {{ applications|length }}</span>
+    {% endif %}
+  </div>
+
+  <input type="text" class="form-control form-control-sm" style="width: 230px;" placeholder="Search table..." data-table-search="applicationsTable">
+</div>
+
+<!-- Applications Table -->
+<div class="pms-card p-4">
+  <div class="table-responsive">
+    <table class="table table-pms table-hover mb-0" id="applicationsTable">
+      <thead>
+        <tr>
+          {% if view_role != 'student' %}
+            <th>Student</th>
+            <th>CGPA &amp; Resume</th>
+          {% endif %}
+          <th>Company &amp; Role</th>
+          <th>Status</th>
+          <th>Interview Details</th>
+          {% if view_role in ('officer', 'company') %}
+            <th class="text-end">Actions</th>
+          {% else %}
+            <th>Applied Date</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+          <tr>
+            {% if view_role != 'student' %}
+              <td>
+                <div class="fw-bold text-navy">{{ app.student_name }}</div>
+                <small class="text-muted">{{ app.roll_number }} &bull; {{ app.branch }}</small>
+              </td>
+              <td>
+                <div class="fw-bold mb-1">CGPA: {{ '%.2f'|format(app.cgpa) }}</div>
+                {% if app.resume_filename %}
+                  <a href="{{ url_for('download_resume', filename=app.resume_filename) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.76rem;">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Resume
+                  </a>
+                {% else %}
+                  <span class="text-muted" style="font-size:0.76rem;">No resume</span>
+                {% endif %}
+              </td>
+            {% endif %}
+
+            <td>
+              <div class="fw-bold text-navy">{{ app.job_title }}</div>
+              <small class="text-muted">{{ app.company_name }} &bull; <strong>{{ app.package_lpa }} LPA</strong></small>
+            </td>
+
+            <td>
+              <span class="badge badge-status {% if app.status == 'Selected' %}bg-success{% elif app.status == 'Rejected' %}bg-danger{% elif app.status == 'Interview Scheduled' %}bg-warning text-dark{% elif app.status == 'Shortlisted' %}bg-info text-dark{% else %}bg-primary{% endif %}">
+                {{ app.status }}
+              </span>
+            </td>
+
+            <td class="small">
+              {% if app.interview_date %}
+                <div class="fw-semibold text-navy">
+                  <i class="bi bi-calendar3 text-primary me-1"></i>{{ app.interview_date }} at {{ app.interview_time }}
+                </div>
+                <div>
+                  <span class="badge bg-light text-navy border me-1">{{ app.interview_mode }}</span>
+                  {% if app.meeting_link_or_venue.startswith('http') %}
+                    <a href="{{ app.meeting_link_or_venue }}" target="_blank" rel="noopener">Join Meeting</a>
+                  {% else %}
+                    {{ app.meeting_link_or_venue }}
+                  {% endif %}
+                </div>
+                {% if app.interview_remarks %}
+                  <div class="text-muted mt-1" style="font-size:0.76rem;">{{ app.interview_remarks }}</div>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">Not scheduled</span>
+              {% endif %}
+            </td>
+
+            {% if view_role == 'officer' %}
+              <td class="text-end text-nowrap">
+                <form method="POST" action="{{ url_for('officer_update_application_status', app_id=app.id) }}" class="d-inline-block me-1">
+                  <select name="status" class="form-select form-select-sm d-inline-block" style="width: 145px;" onchange="this.form.submit()">
+                    {% for st in application_statuses %}
+                      <option value="{{ st }}" {% if app.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+                <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#scheduleModal{{ app.id }}" title="Schedule Interview">
+                  <i class="bi bi-calendar-plus"></i>
+                </button>
+                {% if app.status != 'Selected' %}
+                  <form method="POST" action="{{ url_for('officer_publish_result', app_id=app.id) }}" class="d-inline" onsubmit="return confirm('Publish final selection for {{ app.student_name }} and mark as Placed?');">
+                    <button class="btn btn-sm btn-success" title="Publish Final Result (Mark Placed)">
+                      <i class="bi bi-award-fill me-1"></i>Publish Result
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            {% elif view_role == 'company' %}
+              <td class="text-end text-nowrap">
+                <form method="POST" action="{{ url_for('company_update_application_status', app_id=app.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="Shortlisted">
+                  <button class="btn btn-sm btn-outline-primary">Shortlist</button>
+                </form>
+                <button class="btn btn-sm btn-outline-navy" data-bs-toggle="modal" data-bs-target="#scheduleModal{{ app.id }}" title="Schedule Interview">
+                  <i class="bi bi-calendar-plus"></i>
+                </button>
+                <form method="POST" action="{{ url_for('company_update_application_status', app_id=app.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="Selected">
+                  <button class="btn btn-sm btn-success">Select</button>
+                </form>
+                <form method="POST" action="{{ url_for('company_update_application_status', app_id=app.id) }}" class="d-inline">
+                  <input type="hidden" name="status" value="Rejected">
+                  <button class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+              </td>
+            {% else %}
+              <td class="small text-muted">{{ app.applied_at[:10] }}</td>
+            {% endif %}
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              {% if view_role == 'student' %}
+                You have not applied to any jobs yet. <a href="{{ url_for('student_jobs') }}">Explore eligible jobs &rarr;</a>
+              {% else %}
+                No applications found matching the selected filters.
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        <tr class="search-empty-row no-filter-row" style="display:none;">
+          <td colspan="6" class="text-center text-muted py-3">No matching records found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Schedule Interview Modals (Officer & Company) -->
+{% if view_role in ('officer', 'company') %}
+  {% for app in applications %}
+    <div class="modal fade" id="scheduleModal{{ app.id }}" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form method="POST" action="{{ url_for('officer_schedule_interview', app_id=app.id) if view_role == 'officer' else url_for('company_schedule_interview', app_id=app.id) }}">
+            <div class="modal-header bg-navy text-white">
+              <h6 class="modal-title fw-bold">Schedule Interview — {{ app.student_name }}</h6>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <div class="small text-muted mb-3">
+                <strong>Role:</strong> {{ app.job_title }} ({{ app.company_name }})
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Interview Date *</label>
+                  <input type="date" name="interview_date" class="form-control" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Interview Time *</label>
+                  <input type="text" name="interview_time" class="form-control" placeholder="e.g., 11:00 AM" required>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Interview Mode *</label>
+                <select name="mode" class="form-select">
+                  <option value="Online">Online (Video Call)</option>
+                  <option value="Offline">Offline (On-Campus)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Meeting Link or Campus Venue *</label>
+                <input type="text" name="meeting_link_or_venue" class="form-control" placeholder="https://meet.google.com/... or Seminar Hall B" required>
+              </div>
+              <div>
+                <label class="form-label small fw-semibold">Remarks / Instructions</label>
+                <textarea name="remarks" rows="2" class="form-control" placeholder="Bring resume copies and college ID..."></textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-royal">Schedule Interview</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

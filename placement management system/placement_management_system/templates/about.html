@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}About Project | Placement Management System{% endblock %}
+
+{% block content %}
+<section class="bg-navy text-white py-5">
+  <div class="container">
+    <span class="badge bg-primary mb-2">B.Tech Academic Project</span>
+    <h1 class="fw-bold mb-2">About Placement Management System</h1>
+    <p class="lead opacity-75 mb-0">
+      A centralized, zero-configuration campus recruitment web application engineered with Python Flask and SQLite3.
+    </p>
+  </div>
+</section>
+
+<div class="container py-5">
+  <!-- Project Overview & Objectives -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="pms-card p-4 h-100">
+        <h4 class="fw-bold text-navy mb-3"><i class="bi bi-bullseye text-primary me-2"></i>Project Objectives</h4>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Eliminate manual Excel sheets and physical notice boards across campus placement drives.</li>
+          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Enforce automated real-time CGPA and branch eligibility validation on every job application.</li>
+          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Provide dedicated, role-protected dashboards for Students, Placement Officers, Companies, and Admins.</li>
+          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Track complete recruitment lifecycle from Application &rarr; Shortlist &rarr; Interview &rarr; Final Selection.</li>
+          <li class="list-group-item px-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Deliver instant branch-wise and company-wise placement summary reports and system audit trails.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="pms-card p-4 h-100">
+        <h4 class="fw-bold text-navy mb-3"><i class="bi bi-layers-fill text-primary me-2"></i>Technology Stack</h4>
+        <div class="table-responsive">
+          <table class="table table-sm table-pms mb-0">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Technologies</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="fw-semibold text-navy">Frontend UI</td>
+                <td>HTML5, CSS3, Vanilla JS, Bootstrap 5.3, Bootstrap Icons</td>
+              </tr>
+              <tr>
+                <td class="fw-semibold text-navy">Backend Server</td>
+                <td>Python 3, Flask, Jinja2 Server-Side Templates</td>
+              </tr>
+              <tr>
+                <td class="fw-semibold text-navy">Database</td>
+                <td>SQLite3 (`placement.db`) with 9 normalized tables &amp; foreign keys</td>
+              </tr>
+              <tr>
+                <td class="fw-semibold text-navy">Security</td>
+                <td>Werkzeug Password Hashing, Session RBAC Decorators, `secure_filename`</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Role Workflow Summary -->
+  <div class="mb-4">
+    <h3 class="fw-bold text-navy text-center mb-4">4-Role System Architecture &amp; Workflow</h3>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="pms-card p-4 h-100 border-top border-4 border-primary">
+          <h5 class="fw-bold text-navy"><i class="bi bi-mortarboard-fill text-primary me-2"></i>1. Student</h5>
+          <p class="small text-muted mb-0">
+            Self-registers, maintains academic CGPA &amp; branch profile, uploads PDF/DOCX resume, checks live eligibility badges on open jobs, applies without duplicates, and tracks interview schedules.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="pms-card p-4 h-100 border-top border-4 border-success">
+          <h5 class="fw-bold text-navy"><i class="bi bi-person-workspace text-success me-2"></i>2. Placement Officer</h5>
+          <p class="small text-muted mb-0">
+            Manages students and partner companies, schedules campus drives, posts jobs, filters applications, schedules online/offline interviews, publishes final results, and reviews analytics reports.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="pms-card p-4 h-100 border-top border-4 border-info">
+          <h5 class="fw-bold text-navy"><i class="bi bi-building-fill text-info me-2"></i>3. Company / HR</h5>
+          <p class="small text-muted mb-0">
+            Updates company profile, publishes role vacancies with custom CGPA/branch eligibility rules, inspects candidate resumes, and shortlists, selects, or rejects applicants.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="pms-card p-4 h-100 border-top border-4 border-dark">
+          <h5 class="fw-bold text-navy"><i class="bi bi-shield-lock-fill text-navy me-2"></i>4. Administrator</h5>
+          <p class="small text-muted mb-0">
+            Governs accounts across all roles (create, activate/deactivate, delete), monitors all placement drives and jobs system-wide, and audits real-time user `activity_logs`.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

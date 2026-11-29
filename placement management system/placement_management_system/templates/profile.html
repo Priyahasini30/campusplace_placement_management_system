@@ -1,0 +1,194 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Profile | Placement Management System{% endblock %}
+{% block page_heading %}
+  {% if profile_role == 'student' %}Student Profile &amp; Resume
+  {% elif profile_role == 'company' %}Company Profile Settings
+  {% else %}Account Profile Settings{% endif %}
+{% endblock %}
+{% block page_subheading %}Keep your personal, academic, or corporate information up to date{% endblock %}
+
+{% block dashboard_content %}
+{% if profile_role == 'student' %}
+  <div class="row g-4">
+    <!-- Profile Form -->
+    <div class="col-lg-8">
+      <div class="pms-card p-4">
+        <h6 class="fw-bold text-navy mb-3"><i class="bi bi-person-vcard-fill text-primary me-2"></i>Academic &amp; Contact Information</h6>
+        <form method="POST" action="{{ url_for('student_profile') }}" enctype="multipart/form-data" class="needs-validation" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input type="text" name="name" class="form-control" value="{{ student.name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address *</label>
+              <input type="email" name="email" class="form-control" value="{{ student.email }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Roll Number *</label>
+              <input type="text" name="roll_number" class="form-control text-uppercase" value="{{ student.roll_number }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Branch *</label>
+              <select name="branch" class="form-select" required>
+                {% for b in branches_list %}
+                  <option value="{{ b }}" {% if student.branch == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">CGPA (0.0 – 10.0) *</label>
+              <input type="number" step="0.01" min="0" max="10" name="cgpa" class="form-control" value="{{ student.cgpa }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone Number</label>
+              <input type="tel" name="phone" class="form-control" value="{{ student.phone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Change Password (Optional)</label>
+              <input type="password" name="new_password" minlength="6" class="form-control" placeholder="Leave blank to keep current">
+            </div>
+
+            <div class="col-12 mt-3">
+              <div class="p-3 bg-light rounded-3 border">
+                <label class="form-label small fw-bold text-navy mb-1">
+                  <i class="bi bi-file-earmark-arrow-up-fill text-primary me-1"></i>Upload / Replace Resume (PDF, DOC, DOCX — Max 5 MB)
+                </label>
+                <input type="file" name="resume" accept=".pdf,.doc,.docx" class="form-control">
+                <div class="form-text">Filenames are sanitized securely using Werkzeug before storage.</div>
+              </div>
+            </div>
+
+            <div class="col-12 mt-3">
+              <button type="submit" class="btn btn-royal px-4">
+                <i class="bi bi-save me-2"></i>Save Profile &amp; Resume
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Summary & Resume Card -->
+    <div class="col-lg-4">
+      <div class="pms-card p-4 mb-4 text-center">
+        <div class="user-avatar mx-auto mb-3" style="width: 68px; height: 68px; font-size: 1.6rem;">
+          {{ student.name[0]|upper }}
+        </div>
+        <h5 class="fw-bold text-navy mb-0">{{ student.name }}</h5>
+        <div class="small text-muted mb-2">{{ student.roll_number }} &bull; {{ student.branch }}</div>
+        <span class="badge badge-status {% if student.placement_status == 'Placed' %}bg-success{% else %}bg-secondary{% endif %} mb-3">
+          {{ student.placement_status }}
+        </span>
+        <div class="d-flex justify-content-around border-top pt-3 small">
+          <div>
+            <div class="text-muted">CGPA</div>
+            <div class="fw-bold text-navy fs-5">{{ '%.2f'|format(student.cgpa) }}</div>
+          </div>
+          <div>
+            <div class="text-muted">Branch</div>
+            <div class="fw-bold text-navy fs-5">{{ student.branch }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pms-card p-4">
+        <h6 class="fw-bold text-navy mb-3"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Uploaded Resume</h6>
+        {% if student.resume_filename %}
+          <div class="p-3 bg-light rounded border mb-3 small text-break">
+            <i class="bi bi-check-circle-fill text-success me-1"></i>
+            <strong>Active File:</strong><br>
+            <span class="text-muted">{{ student.resume_filename }}</span>
+          </div>
+          <a href="{{ url_for('download_resume', filename=student.resume_filename) }}" target="_blank" class="btn btn-outline-navy btn-sm w-100">
+            <i class="bi bi-download me-1"></i>View / Download Resume
+          </a>
+        {% else %}
+          <p class="small text-muted mb-0">No resume uploaded yet. Use the upload selector on the left to attach your PDF or DOCX resume.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+{% elif profile_role == 'company' %}
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="pms-card p-4">
+        <h6 class="fw-bold text-navy mb-3"><i class="bi bi-building-gear text-primary me-2"></i>Corporate &amp; HR Profile</h6>
+        <form method="POST" action="{{ url_for('company_profile') }}" class="needs-validation" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Company Name *</label>
+              <input type="text" name="company_name" class="form-control" value="{{ company.company_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Industry</label>
+              <input type="text" name="industry" class="form-control" value="{{ company.industry }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">HR Contact Person *</label>
+              <input type="text" name="hr_name" class="form-control" value="{{ company.hr_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">HR Login Email *</label>
+              <input type="email" name="email" class="form-control" value="{{ company.hr_email }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Location</label>
+              <input type="text" name="location" class="form-control" value="{{ company.location }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Website</label>
+              <input type="url" name="website" class="form-control" value="{{ company.website }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">HR Phone</label>
+              <input type="text" name="hr_contact" class="form-control" value="{{ company.hr_contact }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Company Description</label>
+              <textarea name="description" rows="4" class="form-control">{{ company.description }}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Change Password (Optional)</label>
+              <input type="password" name="new_password" minlength="6" class="form-control" placeholder="Leave blank to keep current">
+            </div>
+            <div class="col-12 mt-3">
+              <button type="submit" class="btn btn-royal px-4">
+                <i class="bi bi-save me-2"></i>Update Company Profile
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+{% else %}
+  <!-- Officer or Admin Account Profile -->
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="pms-card p-4">
+        <h6 class="fw-bold text-navy mb-3"><i class="bi bi-person-circle text-primary me-2"></i>{{ profile_role|title }} Account Settings</h6>
+        <form method="POST" action="{{ url_for(profile_role + '_profile') }}" class="needs-validation" novalidate>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Full Name *</label>
+            <input type="text" name="name" class="form-control" value="{{ account.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Email Address *</label>
+            <input type="email" name="email" class="form-control" value="{{ account.email }}" required>
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">New Password (Optional, min 6 chars)</label>
+            <input type="password" name="new_password" minlength="6" class="form-control" placeholder="Leave blank to keep current password">
+          </div>
+          <button type="submit" class="btn btn-royal px-4">
+            <i class="bi bi-save me-2"></i>Save Changes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

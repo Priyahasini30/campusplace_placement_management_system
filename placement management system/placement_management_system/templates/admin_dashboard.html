@@ -1,0 +1,325 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Admin Console | Placement Management System{% endblock %}
+{% block page_heading %}System Administrator Console{% endblock %}
+{% block page_subheading %}User RBAC governance, institution analytics, system oversight, and live audit logs{% endblock %}
+
+{% block dashboard_content %}
+<!-- System-wide KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-navy d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Total Portal Users</div>
+        <div class="kpi-value mt-1">{{ kpis.total_users }}</div>
+        <div class="small text-muted">
+          Stu: {{ kpis.role_counts.student }} | TPO: {{ kpis.role_counts.officer }} | HR: {{ kpis.role_counts.company }} | Adm: {{ kpis.role_counts.admin }}
+        </div>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Placement Drives</div>
+        <div class="kpi-value mt-1">{{ kpis.total_drives }}</div>
+        <small class="text-muted">Scheduled campus drives</small>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-calendar-event-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-warning d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Job Postings</div>
+        <div class="kpi-value mt-1">{{ kpis.total_jobs }}</div>
+        <small class="text-muted">{{ kpis.open_jobs }} currently open</small>
+      </div>
+      <div class="kpi-icon text-warning" style="background:#FEF3C7;"><i class="bi bi-briefcase-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-success d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Placement Rate</div>
+        <div class="kpi-value mt-1">{{ kpis.placement_rate }}%</div>
+        <small class="text-success fw-semibold">{{ kpis.placed_students }} / {{ kpis.total_students }} students placed</small>
+      </div>
+      <div class="kpi-icon text-success" style="background:#DCFCE7;"><i class="bi bi-graph-up-arrow"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- USER MANAGEMENT SECTION -->
+<div id="users-section" class="pms-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold text-navy mb-0"><i class="bi bi-person-gear text-primary me-2"></i>User Account Management (All 4 Roles)</h6>
+    <div class="d-flex gap-2">
+      <input type="text" class="form-control form-control-sm" style="width: 220px;" placeholder="Search users..." data-table-search="adminUsersTable">
+      <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#adminAddUserModal">
+        <i class="bi bi-person-plus-fill me-1"></i>Add User Account
+      </button>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-pms table-hover mb-0" id="adminUsersTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="text-muted">#{{ u.id }}</td>
+            <td class="fw-semibold text-navy">{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>
+              <span class="badge text-uppercase {% if u.role == 'admin' %}bg-dark{% elif u.role == 'officer' %}bg-primary{% elif u.role == 'company' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                {{ u.role }}
+              </span>
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge bg-success-subtle text-success">Active</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">Deactivated</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ u.created_at[:10] }}</td>
+            <td class="text-end text-nowrap">
+              {% if u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin_toggle_user', user_id=u.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} me-1">
+                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" class="d-inline" onsubmit="return confirm('Permanently delete user {{ u.email }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              {% else %}
+                <span class="badge bg-light text-muted border">Current Session</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        <tr class="search-empty-row no-filter-row" style="display:none;">
+          <td colspan="7" class="text-center text-muted py-3">No matching users found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SYSTEM OVERSIGHT: DRIVES & JOBS -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6" id="drives-section">
+    <div class="pms-card p-4 h-100">
+      <h6 class="fw-bold text-navy mb-3"><i class="bi bi-calendar-check-fill text-primary me-2"></i>All Placement Drives</h6>
+      <div class="table-responsive">
+        <table class="table table-pms table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Drive &amp; Company</th>
+              <th>Date / Venue</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in drives %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-navy">{{ d.drive_title }}</div>
+                  <small class="text-muted">{{ d.company_name }}</small>
+                </td>
+                <td class="small">{{ d.drive_date }}<br><span class="text-muted">{{ d.venue }}</span></td>
+                <td><span class="badge bg-primary-subtle text-primary">{{ d.status }}</span></td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('admin_delete_drive', drive_id=d.id) }}" onsubmit="return confirm('Delete placement drive?');">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No placement drives found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="pms-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-briefcase-fill text-primary me-2"></i>All Job Postings Oversight</h6>
+        <a href="{{ url_for('admin_jobs') }}" class="small text-decoration-none fw-semibold">Full View &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-pms table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Job Title &amp; Company</th>
+              <th>Package</th>
+              <th>Apps</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for j in jobs %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-navy">{{ j.title }}</div>
+                  <small class="text-muted">{{ j.company_name }} &bull; Min {{ j.min_cgpa }} CGPA</small>
+                </td>
+                <td class="fw-semibold">{{ j.package_lpa }} LPA</td>
+                <td><span class="badge bg-light text-navy border">{{ j.applicant_count }}</span></td>
+                <td>
+                  <span class="badge {% if j.status == 'Open' %}bg-success{% else %}bg-secondary{% endif %}">{{ j.status }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE ACTIVITY LOGS -->
+<div id="logs-section" class="pms-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold text-navy mb-0"><i class="bi bi-activity text-primary me-2"></i>Live System Activity Logs</h6>
+    <input type="text" class="form-control form-control-sm" style="width: 240px;" placeholder="Filter activity logs..." data-table-search="adminLogsTable">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-pms table-hover mb-0" id="adminLogsTable">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Role</th>
+          <th>Action Performed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="small text-muted text-nowrap">{{ log.timestamp }}</td>
+            <td class="fw-semibold text-navy">{{ log.user_name or 'Public / Guest' }}</td>
+            <td>
+              {% if log.user_role %}
+                <span class="badge bg-light text-navy border text-uppercase" style="font-size:0.68rem;">{{ log.user_role }}</span>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ log.action }}</td>
+          </tr>
+        {% endfor %}
+        <tr class="search-empty-row no-filter-row" style="display:none;">
+          <td colspan="4" class="text-center text-muted py-3">No matching log entries.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Admin Add User Modal -->
+<div class="modal fade" id="adminAddUserModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('admin_add_user') }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Create New Portal Account</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Account Role *</label>
+            <select name="role" id="adminNewUserRole" class="form-select" required>
+              <option value="officer">Placement Officer (TPO)</option>
+              <option value="company">Company / Recruiter</option>
+              <option value="student">Student</option>
+              <option value="admin">System Administrator</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Full Name / Contact Person *</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Email *</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Password (min 6) *</label>
+              <input type="text" name="password" class="form-control" minlength="6" value="welcome123" required>
+            </div>
+          </div>
+
+          <!-- Student-only fields -->
+          <div id="adminStudentFields" style="display:none;" class="p-3 bg-light rounded border mt-2">
+            <div class="small fw-bold text-navy mb-2">Student Academic Details</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small">Roll Number</label>
+                <input type="text" name="roll_number" class="form-control form-control-sm text-uppercase" placeholder="23BQ1A0590">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Branch</label>
+                <select name="branch" class="form-select form-select-sm">
+                  {% for b in branches_list %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small">CGPA</label>
+                <input type="number" step="0.01" min="0" max="10" name="cgpa" class="form-control form-control-sm" value="7.5">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Phone</label>
+                <input type="text" name="phone" class="form-control form-control-sm">
+              </div>
+            </div>
+          </div>
+
+          <!-- Company-only fields -->
+          <div id="adminCompanyFields" style="display:none;" class="p-3 bg-light rounded border mt-2">
+            <div class="small fw-bold text-navy mb-2">Company Organization Details</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small">Company Name</label>
+                <input type="text" name="company_name" class="form-control form-control-sm" placeholder="e.g., Wipro">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Industry</label>
+                <input type="text" name="industry" class="form-control form-control-sm" placeholder="IT Services">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Location</label>
+                <input type="text" name="location" class="form-control form-control-sm" placeholder="Hyderabad">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">HR Phone</label>
+                <input type="text" name="hr_contact" class="form-control form-control-sm">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

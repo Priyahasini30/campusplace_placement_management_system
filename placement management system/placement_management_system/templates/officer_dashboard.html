@@ -1,0 +1,624 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Placement Officer Dashboard | Placement Management System{% endblock %}
+{% block page_heading %}Training &amp; Placement Officer (TPO) Dashboard{% endblock %}
+{% block page_subheading %}Manage students, companies, placement drives, job postings, interviews, and reports{% endblock %}
+
+{% block dashboard_content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-navy d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Total Students</div>
+        <div class="kpi-value mt-1">{{ kpis.total_students }}</div>
+        <small class="text-muted">Registered candidates</small>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-success d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Placed Students</div>
+        <div class="kpi-value mt-1">{{ kpis.placed_students }}</div>
+        <small class="text-success fw-semibold">{{ kpis.placement_rate }}% Placement Rate</small>
+      </div>
+      <div class="kpi-icon text-success" style="background:#DCFCE7;"><i class="bi bi-award-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-info d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Partner Companies</div>
+        <div class="kpi-value mt-1">{{ kpis.partner_companies }}</div>
+        <small class="text-muted">Active corporate ties</small>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-building-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-warning d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Active Jobs</div>
+        <div class="kpi-value mt-1">{{ kpis.active_jobs }}</div>
+        <small class="text-muted">{{ kpis.total_applications }} total applications</small>
+      </div>
+      <div class="kpi-icon text-warning" style="background:#FEF3C7;"><i class="bi bi-briefcase-fill"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Action Bar -->
+<div class="pms-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+  <div class="fw-semibold text-navy small"><i class="bi bi-lightning-fill text-primary me-1"></i>Quick Actions:</div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+      <i class="bi bi-person-plus me-1"></i>Add Student
+    </button>
+    <button class="btn btn-outline-navy btn-sm" data-bs-toggle="modal" data-bs-target="#addCompanyModal">
+      <i class="bi bi-building-add me-1"></i>Add Company
+    </button>
+    <button class="btn btn-outline-navy btn-sm" data-bs-toggle="modal" data-bs-target="#addDriveModal">
+      <i class="bi bi-calendar-plus me-1"></i>Create Drive
+    </button>
+    <a href="{{ url_for('officer_jobs') }}" class="btn btn-outline-navy btn-sm">
+      <i class="bi bi-briefcase me-1"></i>Post / Manage Jobs
+    </a>
+    <a href="{{ url_for('officer_applications') }}" class="btn btn-outline-navy btn-sm">
+      <i class="bi bi-calendar2-check me-1"></i>Applications &amp; Interviews
+    </a>
+    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addNotificationModal">
+      <i class="bi bi-megaphone me-1"></i>Publish Notice
+    </button>
+  </div>
+</div>
+
+<!-- Recent Applications Snapshot -->
+<div class="pms-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold text-navy mb-0"><i class="bi bi-file-earmark-text-fill text-primary me-2"></i>Recent Applications</h6>
+    <a href="{{ url_for('officer_applications') }}" class="btn btn-royal btn-sm">Manage All Applications &amp; Schedule Interviews</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-pms table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll / Branch</th>
+          <th>CGPA</th>
+          <th>Company &amp; Role</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_applications %}
+          {% for app in recent_applications %}
+            <tr>
+              <td class="fw-semibold text-navy">{{ app.student_name }}</td>
+              <td>{{ app.roll_number }} <span class="badge bg-light text-navy border">{{ app.branch }}</span></td>
+              <td class="fw-semibold">{{ '%.2f'|format(app.cgpa) }}</td>
+              <td><strong>{{ app.company_name }}</strong> — {{ app.job_title }} ({{ app.package_lpa }} LPA)</td>
+              <td>
+                <span class="badge badge-status {% if app.status == 'Selected' %}bg-success{% elif app.status == 'Rejected' %}bg-danger{% elif app.status == 'Interview Scheduled' %}bg-warning text-dark{% elif app.status == 'Shortlisted' %}bg-info text-dark{% else %}bg-primary{% endif %}">
+                  {{ app.status }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ app.applied_at[:10] }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No applications submitted yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- STUDENTS CRUD SECTION -->
+<div id="students-section" class="pms-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold text-navy mb-0"><i class="bi bi-people-fill text-primary me-2"></i>Student Records Management (CRUD)</h6>
+    <div class="d-flex gap-2">
+      <input type="text" class="form-control form-control-sm" style="width: 220px;" placeholder="Search students..." data-table-search="officerStudentsTable">
+      <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+        <i class="bi bi-plus-lg me-1"></i>Add Student
+      </button>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-pms table-hover mb-0" id="officerStudentsTable">
+      <thead>
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Branch</th>
+          <th>CGPA</th>
+          <th>Resume</th>
+          <th>Placement Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+          <tr>
+            <td class="fw-semibold">{{ s.roll_number }}</td>
+            <td>
+              <div class="fw-semibold text-navy">{{ s.name }}</div>
+              <small class="text-muted">{{ s.email }}</small>
+            </td>
+            <td><span class="badge bg-light text-navy border">{{ s.branch }}</span></td>
+            <td class="fw-bold">{{ '%.2f'|format(s.cgpa) }}</td>
+            <td>
+              {% if s.resume_filename %}
+                <a href="{{ url_for('download_resume', filename=s.resume_filename) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-file-earmark-pdf"></i> View
+                </a>
+              {% else %}
+                <span class="text-muted small">Not uploaded</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge badge-status {% if s.placement_status == 'Placed' %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ s.placement_status }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-navy me-1" data-bs-toggle="modal" data-bs-target="#editStudentModal{{ s.id }}">
+                <i class="bi bi-pencil-square"></i> Edit
+              </button>
+              <form method="POST" action="{{ url_for('officer_delete_student', student_id=s.id) }}" class="d-inline" onsubmit="return confirm('Delete student {{ s.name }}? This removes all their applications too.');">
+                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        <tr class="search-empty-row no-filter-row" style="display:none;">
+          <td colspan="7" class="text-center text-muted py-3">No matching student records found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Student Modals -->
+{% for s in students %}
+<div class="modal fade" id="editStudentModal{{ s.id }}" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('officer_edit_student', student_id=s.id) }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Edit Student — {{ s.roll_number }}</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Full Name</label>
+            <input type="text" name="name" class="form-control" value="{{ s.name }}" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Roll Number</label>
+              <input type="text" name="roll_number" class="form-control" value="{{ s.roll_number }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Branch</label>
+              <select name="branch" class="form-select" required>
+                {% for b in branches_list %}
+                  <option value="{{ b }}" {% if s.branch == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">CGPA (0–10)</label>
+              <input type="number" step="0.01" min="0" max="10" name="cgpa" class="form-control" value="{{ s.cgpa }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" name="phone" class="form-control" value="{{ s.phone }}">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Placement Status</label>
+            <select name="placement_status" class="form-select">
+              <option value="Unplaced" {% if s.placement_status == 'Unplaced' %}selected{% endif %}>Unplaced</option>
+              <option value="Placed" {% if s.placement_status == 'Placed' %}selected{% endif %}>Placed</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- COMPANIES & PLACEMENT DRIVES -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6" id="companies-section">
+    <div class="pms-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-building-fill text-primary me-2"></i>Partner Companies</h6>
+        <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#addCompanyModal">
+          <i class="bi bi-plus-lg me-1"></i>Add Company
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-pms table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>HR Contact</th>
+              <th>Jobs</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in companies %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-navy">{{ c.company_name }}</div>
+                  <small class="text-muted">{{ c.industry }} &bull; {{ c.location }}</small>
+                </td>
+                <td class="small">{{ c.hr_name }}<br><span class="text-muted">{{ c.hr_email }}</span></td>
+                <td><span class="badge bg-primary-subtle text-primary">{{ c.job_count }}</span></td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('officer_delete_company', company_id=c.id) }}" onsubmit="return confirm('Remove {{ c.company_name }}?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6" id="drives-section">
+    <div class="pms-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-calendar-event-fill text-primary me-2"></i>Placement Drives</h6>
+        <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#addDriveModal">
+          <i class="bi bi-plus-lg me-1"></i>Create Drive
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-pms table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Drive Details</th>
+              <th>Date &amp; Venue</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in drives %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-navy">{{ d.drive_title }}</div>
+                  <small class="text-muted">{{ d.company_name }}</small>
+                </td>
+                <td class="small">{{ d.drive_date }}<br><span class="text-muted">{{ d.venue }}</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('officer_update_drive_status', drive_id=d.id) }}">
+                    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                      {% for st in ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'] %}
+                        <option value="{{ st }}" {% if d.status == st %}selected{% endif %}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('officer_delete_drive', drive_id=d.id) }}" onsubmit="return confirm('Delete this drive?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLACEMENT SUMMARY REPORTS & NOTIFICATIONS -->
+<div class="row g-4">
+  <div class="col-lg-7" id="reports-section">
+    <div class="pms-card p-4 h-100">
+      <h6 class="fw-bold text-navy mb-3"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Placement Summary Reports</h6>
+      <p class="small text-muted mb-2 fw-semibold">Branch-Wise Placement Statistics</p>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-pms mb-0">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th>Total</th>
+              <th>Placed</th>
+              <th>Avg CGPA</th>
+              <th>Placement %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in branch_report %}
+              {% set pct = (r.placed_count / r.total_count * 100)|round(1) if r.total_count else 0 %}
+              <tr>
+                <td class="fw-bold text-navy">{{ r.branch }}</td>
+                <td>{{ r.total_count }}</td>
+                <td class="text-success fw-semibold">{{ r.placed_count }}</td>
+                <td>{{ r.avg_cgpa }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 8px;">
+                      <div class="progress-bar bg-primary" style="width: {{ pct }}%;"></div>
+                    </div>
+                    <span class="small fw-semibold">{{ pct }}%</span>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <p class="small text-muted mb-2 fw-semibold">Company-Wise Recruitment Summary</p>
+      <div class="table-responsive">
+        <table class="table table-sm table-pms mb-0">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Jobs Posted</th>
+              <th>Applications</th>
+              <th>Selected</th>
+              <th>Top Package</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cr in company_report %}
+              <tr>
+                <td class="fw-bold text-navy">{{ cr.company_name }}</td>
+                <td>{{ cr.total_jobs }}</td>
+                <td>{{ cr.total_apps }}</td>
+                <td class="text-success fw-semibold">{{ cr.selected_count or 0 }}</td>
+                <td>{{ cr.max_package ~ ' LPA' if cr.max_package else '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5" id="notifications-section">
+    <div class="pms-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-megaphone-fill text-primary me-2"></i>Published Notifications</h6>
+        <button class="btn btn-royal btn-sm" data-bs-toggle="modal" data-bs-target="#addNotificationModal">
+          <i class="bi bi-plus-lg"></i> New Notice
+        </button>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        {% for n in notifications %}
+          <div class="p-3 bg-light rounded border">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-bold text-navy small">{{ n.title }}</div>
+                <span class="badge bg-navy" style="font-size:0.65rem;">Target: {{ n.target_role|upper }}</span>
+              </div>
+              <form method="POST" action="{{ url_for('officer_delete_notification', notif_id=n.id) }}">
+                <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-circle"></i></button>
+              </form>
+            </div>
+            <p class="small text-muted mb-1 mt-2">{{ n.message }}</p>
+            <small class="text-muted" style="font-size: 0.72rem;">{{ n.created_at[:10] }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS: Add Student, Add Company, Add Drive, Add Notification -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('officer_add_student') }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Add New Student</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Full Name *</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Email *</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Roll Number *</label>
+              <input type="text" name="roll_number" class="form-control text-uppercase" required>
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Branch *</label>
+              <select name="branch" class="form-select" required>
+                {% for b in branches_list %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">CGPA *</label>
+              <input type="number" step="0.01" min="0" max="10" name="cgpa" class="form-control" value="7.5" required>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" name="phone" class="form-control">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Default Password</label>
+              <input type="text" name="password" class="form-control" value="student123">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addCompanyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('officer_add_company') }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Onboard Partner Company</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Company Name *</label>
+              <input type="text" name="company_name" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">HR Contact Name *</label>
+              <input type="text" name="hr_name" class="form-control" required>
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">HR Login Email *</label>
+              <input type="email" name="email" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Login Password</label>
+              <input type="text" name="password" class="form-control" value="company123">
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Industry</label>
+              <input type="text" name="industry" class="form-control" placeholder="IT Services">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Location</label>
+              <input type="text" name="location" class="form-control" placeholder="Hyderabad / Bengaluru">
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Website</label>
+              <input type="url" name="website" class="form-control" placeholder="https://...">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">HR Phone</label>
+              <input type="text" name="hr_contact" class="form-control">
+            </div>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">Company Description</label>
+            <textarea name="description" rows="2" class="form-control"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Add Company</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addDriveModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('officer_add_drive') }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Create Campus Placement Drive</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Drive Title *</label>
+            <input type="text" name="drive_title" class="form-control" placeholder="e.g., Wipro Elite Campus Drive 2026" required>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Company *</label>
+              <select name="company_id" class="form-select" required>
+                {% for c in companies %}<option value="{{ c.id }}">{{ c.company_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Drive Date *</label>
+              <input type="date" name="drive_date" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Venue / Mode *</label>
+            <input type="text" name="venue" class="form-control" placeholder="Main Auditorium / Online" required>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea name="description" rows="2" class="form-control"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Create Drive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addNotificationModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('officer_add_notification') }}">
+        <div class="modal-header bg-navy text-white">
+          <h6 class="modal-title fw-bold">Publish Placement Notification</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Notification Title *</label>
+            <input type="text" name="title" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Target Audience</label>
+            <select name="target_role" class="form-select">
+              <option value="all">All Users</option>
+              <option value="student">Students Only</option>
+              <option value="company">Companies Only</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">Message *</label>
+            <textarea name="message" rows="3" class="form-control" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-royal">Publish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

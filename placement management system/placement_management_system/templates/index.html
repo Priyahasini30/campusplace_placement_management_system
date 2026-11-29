@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Home | Placement Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="pms-hero">
+  <div class="container position-relative">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-7">
+        <div class="hero-badge mb-3">
+          <i class="bi bi-stars text-warning"></i>
+          <span>Official B.Tech Training &amp; Placement Cell Portal</span>
+        </div>
+        <h1 class="display-5 fw-bold mb-3">
+          Streamlined Campus Recruitment for Students, TPO &amp; Recruiters
+        </h1>
+        <p class="lead opacity-75 mb-4">
+          Automated CGPA and branch eligibility checks, centralized resume management, real-time interview scheduling, and transparent placement analytics — all in one unified platform.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if current_user %}
+            <a href="{{ url_for(current_user.role + '_dashboard') }}" class="btn btn-light text-navy fw-semibold btn-lg px-4">
+              <i class="bi bi-speedometer2 me-2"></i>Go to My Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-light text-navy fw-semibold btn-lg px-4">
+              <i class="bi bi-person-plus-fill me-2"></i>Register as Student
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Portal Login
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(8px);">
+          <h6 class="text-uppercase fw-bold small mb-3" style="letter-spacing: 0.08em; color: #93C5FD;">
+            <i class="bi bi-graph-up-arrow me-1"></i> Live Placement Highlights
+          </h6>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11,37,69,0.45);">
+                <div class="fs-3 fw-bold">{{ stats.highest_package }} <span class="fs-6 fw-normal">LPA</span></div>
+                <div class="small opacity-75">Highest Package</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11,37,69,0.45);">
+                <div class="fs-3 fw-bold">{{ stats.placement_rate }}%</div>
+                <div class="small opacity-75">Placement Rate</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11,37,69,0.45);">
+                <div class="fs-3 fw-bold">{{ stats.partner_companies }}</div>
+                <div class="small opacity-75">Hiring Partners</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3" style="background: rgba(11,37,69,0.45);">
+                <div class="fs-3 fw-bold">{{ stats.active_jobs }}</div>
+                <div class="small opacity-75">Active Openings</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Live SQLite KPI Strip -->
+<section class="container hero-stat-strip mb-5">
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-navy d-flex align-items-center justify-content-between">
+        <div>
+          <div class="kpi-label">Registered Students</div>
+          <div class="kpi-value mt-1">{{ stats.total_students }}</div>
+        </div>
+        <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-success d-flex align-items-center justify-content-between">
+        <div>
+          <div class="kpi-label">Students Placed</div>
+          <div class="kpi-value mt-1">{{ stats.placed_students }}</div>
+        </div>
+        <div class="kpi-icon text-success" style="background:#DCFCE7;"><i class="bi bi-award-fill"></i></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-info d-flex align-items-center justify-content-between">
+        <div>
+          <div class="kpi-label">Partner Companies</div>
+          <div class="kpi-value mt-1">{{ stats.partner_companies }}</div>
+        </div>
+        <div class="kpi-icon text-primary"><i class="bi bi-building-fill"></i></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card kpi-warning d-flex align-items-center justify-content-between">
+        <div>
+          <div class="kpi-label">Open Job Roles</div>
+          <div class="kpi-value mt-1">{{ stats.active_jobs }}</div>
+        </div>
+        <div class="kpi-icon text-warning" style="background:#FEF3C7;"><i class="bi bi-briefcase-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Upcoming Placement Drives -->
+<section class="container mb-5">
+  <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+    <div>
+      <span class="badge bg-primary-subtle text-primary mb-1">Campus Calendar</span>
+      <h2 class="fw-bold text-navy mb-0">Upcoming Placement Drives</h2>
+    </div>
+    <a href="{{ url_for('login') }}" class="btn btn-outline-navy btn-sm">
+      Login to Apply <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  <div class="row g-4">
+    {% if upcoming_drives %}
+      {% for drive in upcoming_drives %}
+        <div class="col-md-6">
+          <div class="pms-card pms-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-navy text-white px-3 py-2">{{ drive.company_name }}</span>
+              <span class="badge {% if drive.status == 'Upcoming' %}bg-primary-subtle text-primary{% elif drive.status == 'Ongoing' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                {{ drive.status }}
+              </span>
+            </div>
+            <h5 class="fw-bold text-navy mt-2">{{ drive.drive_title }}</h5>
+            <p class="text-muted small flex-grow-1">{{ drive.description or 'Campus recruitment drive organized by the Training & Placement Cell.' }}</p>
+            <div class="d-flex flex-wrap gap-3 small text-muted pt-3 border-top">
+              <span><i class="bi bi-calendar-event text-primary me-1"></i>{{ drive.drive_date }}</span>
+              <span><i class="bi bi-geo-alt text-primary me-1"></i>{{ drive.venue }}</span>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="pms-card p-4 text-center text-muted">
+          No upcoming placement drives scheduled at the moment.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Featured Recruiters -->
+<section class="bg-white py-5 border-top border-bottom">
+  <div class="container">
+    <div class="text-center mb-4">
+      <span class="badge bg-primary-subtle text-primary mb-1">Industry Collaborations</span>
+      <h2 class="fw-bold text-navy">Featured Campus Recruiters</h2>
+      <p class="text-muted">Leading technology and consulting organizations hiring directly through our portal.</p>
+    </div>
+
+    <div class="row g-4">
+      {% for comp in featured_companies %}
+        <div class="col-md-4">
+          <div class="pms-card pms-card-hover p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon fw-bold">{{ comp.company_name[0]|upper }}</div>
+                <div>
+                  <h5 class="fw-bold text-navy mb-0">{{ comp.company_name }}</h5>
+                  <small class="text-muted">{{ comp.industry or 'Technology' }}</small>
+                </div>
+              </div>
+              <span class="badge bg-success-subtle text-success">{{ comp.open_jobs }} Open</span>
+            </div>
+            <p class="small text-muted mb-3">{{ comp.description[:120] }}{% if comp.description|length > 120 %}...{% endif %}</p>
+            <div class="d-flex justify-content-between align-items-center small pt-2 border-top">
+              <span class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ comp.location }}</span>
+              {% if comp.top_package %}
+                <span class="fw-bold text-navy">Up to {{ comp.top_package }} LPA</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Portal Features -->
+<section class="container py-5">
+  <div class="text-center mb-5">
+    <span class="badge bg-primary-subtle text-primary mb-1">Core Capabilities</span>
+    <h2 class="fw-bold text-navy">Built for Every Campus Stakeholder</h2>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6 col-lg-3">
+      <div class="pms-card p-4 h-100">
+        <div class="kpi-icon mb-3"><i class="bi bi-cpu-fill"></i></div>
+        <h5 class="fw-bold text-navy">Auto Eligibility Engine</h5>
+        <p class="small text-muted mb-0">Instantly matches student CGPA and B.Tech branch against recruiter cutoffs before allowing applications.</p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="pms-card p-4 h-100">
+        <div class="kpi-icon mb-3"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+        <h5 class="fw-bold text-navy">Secure Resume Vault</h5>
+        <p class="small text-muted mb-0">Students upload PDF/DOCX resumes with sanitized filenames, accessible securely by TPO and HR panels.</p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="pms-card p-4 h-100">
+        <div class="kpi-icon mb-3"><i class="bi bi-calendar2-check-fill"></i></div>
+        <h5 class="fw-bold text-navy">Interview &amp; Result Flow</h5>
+        <p class="small text-muted mb-0">Schedule online/offline interviews, update candidate shortlists, and publish final placement offers live.</p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="pms-card p-4 h-100">
+        <div class="kpi-icon mb-3"><i class="bi bi-shield-lock-fill"></i></div>
+        <h5 class="fw-bold text-navy">4-Role RBAC &amp; Audit</h5>
+        <p class="small text-muted mb-0">Strict role isolation for Student, Placement Officer, Company HR, and Admin with full activity logging.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

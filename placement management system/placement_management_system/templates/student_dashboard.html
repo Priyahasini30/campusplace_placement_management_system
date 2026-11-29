@@ -1,0 +1,183 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Student Dashboard | Placement Management System{% endblock %}
+{% block page_heading %}Student Dashboard{% endblock %}
+{% block page_subheading %}Welcome back, {{ student.name }} ({{ student.roll_number }} — {{ student.branch }} | CGPA: {{ '%.2f'|format(student.cgpa) }}){% endblock %}
+
+{% block dashboard_content %}
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Eligible Jobs</div>
+        <div class="kpi-value mt-1">{{ kpis.eligible_jobs }}</div>
+        <a href="{{ url_for('student_jobs') }}" class="small text-decoration-none">Browse openings &rarr;</a>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-briefcase-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-navy d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Applied Count</div>
+        <div class="kpi-value mt-1">{{ kpis.applied_count }}</div>
+        <a href="{{ url_for('student_applications') }}" class="small text-decoration-none">Track status &rarr;</a>
+      </div>
+      <div class="kpi-icon"><i class="bi bi-send-check-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card kpi-warning d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Scheduled Interviews</div>
+        <div class="kpi-value mt-1">{{ kpis.scheduled_interviews }}</div>
+        <span class="small text-muted">Upcoming rounds</span>
+      </div>
+      <div class="kpi-icon text-warning" style="background:#FEF3C7;"><i class="bi bi-calendar2-event-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card {% if kpis.placement_status == 'Placed' %}kpi-success{% else %}kpi-info{% endif %} d-flex align-items-center justify-content-between">
+      <div>
+        <div class="kpi-label">Placement Status</div>
+        <div class="kpi-value mt-1 fs-4">
+          {% if kpis.placement_status == 'Placed' %}
+            <span class="text-success">Placed</span>
+          {% else %}
+            <span class="text-navy">Unplaced</span>
+          {% endif %}
+        </div>
+        <span class="small text-muted">CGPA: {{ '%.2f'|format(student.cgpa) }}</span>
+      </div>
+      <div class="kpi-icon {% if kpis.placement_status == 'Placed' %}text-success{% endif %}" {% if kpis.placement_status == 'Placed' %}style="background:#DCFCE7;"{% endif %}>
+        <i class="bi bi-award-fill"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Completeness / Resume Prompt -->
+{% if not student.resume_filename %}
+  <div class="alert alert-info d-flex align-items-center justify-content-between flex-wrap gap-2 shadow-sm mb-4">
+    <div>
+      <i class="bi bi-file-earmark-arrow-up-fill me-2"></i>
+      <strong>Action Recommended:</strong> Upload your latest PDF/DOCX resume so Placement Officers and Company Recruiters can shortlist you faster.
+    </div>
+    <a href="{{ url_for('student_profile') }}" class="btn btn-royal btn-sm">Upload Resume Now</a>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Left Column: Scheduled Interviews + Recent Applications -->
+  <div class="col-lg-8">
+    <!-- Scheduled Interviews Card -->
+    <div class="pms-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-camera-video-fill text-primary me-2"></i>Scheduled Interviews</h6>
+        <a href="{{ url_for('student_applications') }}" class="btn btn-outline-navy btn-sm">View All</a>
+      </div>
+      {% if interviews %}
+        <div class="list-group list-group-flush">
+          {% for iv in interviews %}
+            <div class="list-group-item px-0 py-3">
+              <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                  <div class="fw-bold text-navy">{{ iv.job_title }} — {{ iv.company_name }}</div>
+                  <div class="small text-muted mt-1">
+                    <i class="bi bi-calendar3 me-1"></i>{{ iv.interview_date }}
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-clock me-1"></i>{{ iv.interview_time }}
+                    <span class="mx-2">|</span>
+                    <span class="badge bg-primary-subtle text-primary">{{ iv.mode }}</span>
+                  </div>
+                  <div class="small mt-2">
+                    <strong>Link / Venue:</strong>
+                    {% if iv.meeting_link_or_venue.startswith('http') %}
+                      <a href="{{ iv.meeting_link_or_venue }}" target="_blank" rel="noopener">{{ iv.meeting_link_or_venue }}</a>
+                    {% else %}
+                      {{ iv.meeting_link_or_venue }}
+                    {% endif %}
+                  </div>
+                  {% if iv.remarks %}
+                    <div class="small text-muted mt-1"><em>Remarks: {{ iv.remarks }}</em></div>
+                  {% endif %}
+                </div>
+                <span class="badge bg-warning text-dark badge-status">{{ iv.app_status }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No interviews scheduled yet. Keep applying to eligible job openings!</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Applications Table -->
+    <div class="pms-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold text-navy mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent Applications</h6>
+        <a href="{{ url_for('student_jobs') }}" class="btn btn-royal btn-sm"><i class="bi bi-plus-lg me-1"></i>Apply to Jobs</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-pms table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Role</th>
+              <th>Package</th>
+              <th>Status</th>
+              <th>Applied On</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if recent_applications %}
+              {% for app in recent_applications %}
+                <tr>
+                  <td class="fw-semibold text-navy">{{ app.company_name }}</td>
+                  <td>{{ app.job_title }}</td>
+                  <td>{{ app.package_lpa }} LPA</td>
+                  <td>
+                    <span class="badge badge-status {% if app.status == 'Selected' %}bg-success{% elif app.status == 'Rejected' %}bg-danger{% elif app.status == 'Interview Scheduled' %}bg-warning text-dark{% elif app.status == 'Shortlisted' %}bg-info text-dark{% else %}bg-primary{% endif %}">
+                      {{ app.status }}
+                    </span>
+                  </td>
+                  <td class="small text-muted">{{ app.applied_at[:10] }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">You haven't applied to any jobs yet.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Announcements Feed -->
+  <div class="col-lg-4">
+    <div class="pms-card p-4 h-100">
+      <h6 class="fw-bold text-navy mb-3"><i class="bi bi-megaphone-fill text-primary me-2"></i>Placement Announcements</h6>
+      {% if notifications %}
+        <div class="d-flex flex-column gap-3">
+          {% for n in notifications %}
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <span class="fw-bold text-navy small">{{ n.title }}</span>
+                <span class="badge bg-navy" style="font-size:0.65rem;">{{ n.target_role|upper }}</span>
+              </div>
+              <p class="small text-muted mb-2">{{ n.message }}</p>
+              <div class="text-muted" style="font-size: 0.72rem;">
+                <i class="bi bi-person me-1"></i>{{ n.author_name or 'Placement Cell' }} &bull; {{ n.created_at[:10] }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No announcements at this time.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

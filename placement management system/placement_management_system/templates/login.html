@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Login | Placement Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center g-4 align-items-start">
+    <!-- Login Form Card -->
+    <div class="col-lg-5">
+      <div class="pms-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="kpi-icon mx-auto mb-3" style="width: 56px; height: 56px;">
+            <i class="bi bi-shield-lock-fill fs-3"></i>
+          </div>
+          <h3 class="fw-bold text-navy mb-1">Portal Login</h3>
+          <p class="small text-muted mb-0">Sign in to access your role-specific dashboard</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}" class="needs-validation" novalidate>
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label fw-semibold small">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="bi bi-envelope text-navy"></i></span>
+              <input type="email" id="loginEmail" name="email" class="form-control" placeholder="Enter your email" required autofocus>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="loginPassword" class="form-label fw-semibold small">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light"><i class="bi bi-key text-navy"></i></span>
+              <input type="password" id="loginPassword" name="password" class="form-control" placeholder="Enter your password" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-royal w-100 py-2 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+          </button>
+        </form>
+
+        <div class="text-center mt-4 pt-3 border-top small">
+          New B.Tech student?
+          <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none">Create Student Account</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick-Reference Demo Credentials Box -->
+    <div class="col-lg-7">
+      <div class="demo-cred-box p-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div>
+            <h5 class="fw-bold text-navy mb-0">
+              <i class="bi bi-lightning-charge-fill text-primary me-1"></i>Demo Credentials (Quick Reference)
+            </h5>
+            <small class="text-muted">Click any account row below to auto-fill the login form for instant evaluation.</small>
+          </div>
+          <span class="badge bg-navy">Pre-Seeded SQLite</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover bg-white rounded mb-0 align-middle">
+            <thead class="table-light">
+              <tr class="small text-uppercase text-navy">
+                <th>Role</th>
+                <th>Email</th>
+                <th>Password</th>
+                <th>Demo Highlights</th>
+              </tr>
+            </thead>
+            <tbody class="small">
+              <tr class="demo-cred-row" data-demo-email="admin@college.edu" data-demo-password="admin123">
+                <td><span class="badge bg-dark">Admin</span></td>
+                <td><code>admin@college.edu</code></td>
+                <td><code>admin123</code></td>
+                <td class="text-muted">User RBAC, Oversight, Logs</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="tpo@college.edu" data-demo-password="officer123">
+                <td><span class="badge bg-primary">Officer (TPO)</span></td>
+                <td><code>tpo@college.edu</code></td>
+                <td><code>officer123</code></td>
+                <td class="text-muted">Drives, Jobs, Interviews, Reports</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="hr@tcs.com" data-demo-password="company123">
+                <td><span class="badge bg-info text-dark">Company (TCS)</span></td>
+                <td><code>hr@tcs.com</code></td>
+                <td><code>company123</code></td>
+                <td class="text-muted">Post Jobs, Screen &amp; Shortlist</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="hr@infosys.com" data-demo-password="company123">
+                <td><span class="badge bg-info text-dark">Company (Infosys)</span></td>
+                <td><code>hr@infosys.com</code></td>
+                <td><code>company123</code></td>
+                <td class="text-muted">Recruiter Dashboard &amp; Jobs</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="hr@accenture.com" data-demo-password="company123">
+                <td><span class="badge bg-info text-dark">Company (Accenture)</span></td>
+                <td><code>hr@accenture.com</code></td>
+                <td><code>company123</code></td>
+                <td class="text-muted">ASE Job Applicants Screening</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="rahul@student.edu" data-demo-password="student123">
+                <td><span class="badge bg-success">Student (Rahul)</span></td>
+                <td><code>rahul@student.edu</code></td>
+                <td><code>student123</code></td>
+                <td class="text-muted">AI&amp;DS | 8.6 CGPA (Interview Scheduled)</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="priya@student.edu" data-demo-password="student123">
+                <td><span class="badge bg-success">Student (Priya)</span></td>
+                <td><code>priya@student.edu</code></td>
+                <td><code>student123</code></td>
+                <td class="text-muted">CSE | 9.1 CGPA (Selected / Placed)</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="arjun@student.edu" data-demo-password="student123">
+                <td><span class="badge bg-success">Student (Arjun)</span></td>
+                <td><code>arjun@student.edu</code></td>
+                <td><code>student123</code></td>
+                <td class="text-muted">ECE | 6.8 CGPA (Shows Eligibility Block)</td>
+              </tr>
+              <tr class="demo-cred-row" data-demo-email="sneha@student.edu" data-demo-password="student123">
+                <td><span class="badge bg-success">Student (Sneha)</span></td>
+                <td><code>sneha@student.edu</code></td>
+                <td><code>student123</code></td>
+                <td class="text-muted">CSE | 7.9 CGPA (Shortlisted)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

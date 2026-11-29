@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Contact Placement Cell | Placement Management System{% endblock %}
+
+{% block content %}
+<section class="bg-navy text-white py-5">
+  <div class="container">
+    <span class="badge bg-primary mb-2">Training &amp; Placement Cell</span>
+    <h1 class="fw-bold mb-2">Contact Us</h1>
+    <p class="lead opacity-75 mb-0">
+      Reach out for campus recruitment partnerships, student eligibility queries, or technical portal support.
+    </p>
+  </div>
+</section>
+
+<div class="container py-5">
+  <div class="row g-4">
+    <!-- Placement Cell Contact Details -->
+    <div class="col-lg-5">
+      <div class="pms-card p-4 h-100">
+        <h4 class="fw-bold text-navy mb-3">Placement Cell Office</h4>
+        <p class="small text-muted mb-4">
+          Our Training &amp; Placement Cell coordinates campus drives, corporate relations, mock interviews, and final placement documentation for all B.Tech departments.
+        </p>
+
+        <div class="d-flex gap-3 mb-3">
+          <div class="kpi-icon flex-shrink-0"><i class="bi bi-geo-alt-fill"></i></div>
+          <div>
+            <div class="fw-semibold text-navy">Office Location</div>
+            <div class="small text-muted">Block A, 2nd Floor, Placement &amp; Career Center,<br>Institute of Technology Campus, India</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-3 mb-3">
+          <div class="kpi-icon flex-shrink-0"><i class="bi bi-envelope-fill"></i></div>
+          <div>
+            <div class="fw-semibold text-navy">Official Email</div>
+            <div class="small text-muted">tpo@college.edu &nbsp;|&nbsp; placements@college.edu</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-3 mb-3">
+          <div class="kpi-icon flex-shrink-0"><i class="bi bi-telephone-fill"></i></div>
+          <div>
+            <div class="fw-semibold text-navy">Helpline Phone</div>
+            <div class="small text-muted">+91-863-2244556 (Mon–Sat, 9:00 AM – 5:00 PM)</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-3">
+          <div class="kpi-icon flex-shrink-0"><i class="bi bi-person-badge-fill"></i></div>
+          <div>
+            <div class="fw-semibold text-navy">Training &amp; Placement Officer</div>
+            <div class="small text-muted">Prof. Suresh Babu — Head, Corporate Relations</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Working Inquiry Form -->
+    <div class="col-lg-7">
+      <div class="pms-card p-4 h-100">
+        <h4 class="fw-bold text-navy mb-3">Send an Inquiry</h4>
+        <form method="POST" action="{{ url_for('contact') }}" class="needs-validation" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Full Name *</label>
+              <input type="text" name="name" class="form-control" placeholder="Your full name" value="{{ current_user.name if current_user else '' }}" required>
+              <div class="invalid-feedback">Please enter your name.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Email Address *</label>
+              <input type="email" name="email" class="form-control" placeholder="name@example.com" value="{{ current_user.email if current_user else '' }}" required>
+              <div class="invalid-feedback">Please enter a valid email address.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Subject *</label>
+              <input type="text" name="subject" class="form-control" placeholder="e.g., Campus Drive Collaboration / Student Query" required>
+              <div class="invalid-feedback">Please provide a subject.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Message *</label>
+              <textarea name="message" rows="5" class="form-control" placeholder="Write your inquiry details here..." required></textarea>
+              <div class="invalid-feedback">Please enter your message.</div>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-royal px-4 py-2">
+                <i class="bi bi-send-fill me-2"></i>Submit Inquiry
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
